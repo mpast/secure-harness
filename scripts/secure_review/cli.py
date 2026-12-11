@@ -18,6 +18,7 @@ HARNESS = Path(__file__).resolve().parents[2]
 AGENT_MARKERS = (
     "SECURE_REVIEW_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_THREAD_ID", "CODEX_CI",
     "OPENCODE", "CURSOR_AGENT", "COPILOT_CLI", "COPILOT_AGENT_SESSION_ID", "JUNIE_SESSION_ID",
+    "PI_SESSION_ID", "OMPCODE",
 )
 OFFLINE = {
     "scan": (checks.LANES, "all offline checks"),

@@ -2532,5 +2532,16 @@ class Merge(Saved):
             self.assertIn("Refused", console)
 
 
+class PiMarkers(Case):
+    def test_review_is_refused_inside_pi_and_oh_my_pi(self):
+        launcher = (ROOT / "scripts" / "secure-review").read_text()
+        for marker in ("PI_SESSION_ID", "OMPCODE"):
+            with self.subTest(marker=marker):
+                code, console = self.run_cli("review", str(self.app), "--osv", terminal=Person(), env={marker: "1"})
+                self.assertEqual(code, 2, console)
+                self.assertIn("not by an agent", console)
+                self.assertIn("${%s-}" % marker, launcher)
+
+
 if __name__ == "__main__":
     unittest.main()
