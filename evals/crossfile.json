@@ -1,0 +1,476 @@
+{
+  "about": "Inert multi-file fixtures. A case counts as reviewable when every file in `needs` is complete in one model request.",
+  "cases": [
+    {
+      "name": "flask-blueprint-idor",
+      "files": {
+        "billing/web/invoice_routes.py": [
+          "from flask import Blueprint",
+          "from billing.core.invoices import load_invoice",
+          "from billing.security.session import login_required",
+          "bp = Blueprint('inv', __name__)",
+          "@bp.route('/invoices/<id>')",
+          "@login_required",
+          "def show(id):",
+          "    return load_invoice(id)"
+        ],
+        "billing/core/invoices.py": [
+          "from billing.storage import tables",
+          "def load_invoice(id):",
+          "    return tables.Invoice.query.get(id)"
+        ],
+        "billing/security/session.py": [
+          "from flask import session, abort",
+          "def login_required(fn):",
+          "    def inner(*a, **k):",
+          "        if 'uid' not in session:",
+          "            abort(401)",
+          "        return fn(*a, **k)",
+          "    return inner"
+        ]
+      },
+      "sink": {
+        "path": "billing/core/invoices.py",
+        "line": 3,
+        "category": "authorization"
+      },
+      "needs": [
+        "billing/web/invoice_routes.py",
+        "billing/core/invoices.py",
+        "billing/security/session.py"
+      ]
+    },
+    {
+      "name": "express-missing-mount-guard",
+      "files": {
+        "server/app.js": [
+          "const express = require('express');",
+          "const admin = require('./http/backoffice');",
+          "const app = express();",
+          "app.use('/admin', admin);"
+        ],
+        "server/http/backoffice.js": [
+          "const router = require('express').Router();",
+          "const { purgeAccount } = require('../domain/purge');",
+          "router.delete('/account/:id', (req, res) => res.json(purgeAccount(req.params.id)));",
+          "module.exports = router;"
+        ],
+        "server/domain/purge.js": [
+          "exports.purgeAccount = (id) => db.accounts.destroy(id);"
+        ]
+      },
+      "sink": {
+        "path": "server/http/backoffice.js",
+        "line": 3,
+        "category": "authorization"
+      },
+      "needs": [
+        "server/app.js",
+        "server/http/backoffice.js",
+        "server/domain/purge.js"
+      ]
+    },
+    {
+      "name": "ts-path-alias-ssrf",
+      "files": {
+        "front/src/pages/api/preview.ts": [
+          "import { grab } from '@/lib/remote/grab';",
+          "export default async function handler(req, res) {",
+          "  res.send(await grab(req.query.link));",
+          "}"
+        ],
+        "front/src/lib/remote/grab.ts": [
+          "import { normalise } from '../text/normalise';",
+          "export async function grab(address: string) {",
+          "  return (await fetch(normalise(address))).text();",
+          "}"
+        ],
+        "front/src/lib/text/normalise.ts": [
+          "export function normalise(value: string) {",
+          "  return value.trim();",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "front/src/lib/remote/grab.ts",
+        "line": 3,
+        "category": "ssrf"
+      },
+      "needs": [
+        "front/src/pages/api/preview.ts",
+        "front/src/lib/remote/grab.ts",
+        "front/src/lib/text/normalise.ts"
+      ]
+    },
+    {
+      "name": "nest-weak-guard",
+      "files": {
+        "nest/payouts.controller.ts": [
+          "import { Controller, Post, UseGuards } from '@nestjs/common';",
+          "import { StaffGuard } from './common/staff.guard';",
+          "@Controller('payouts')",
+          "@UseGuards(StaffGuard)",
+          "export class PayoutsController {",
+          "  @Post() create() { return this.payouts.create(); }",
+          "}"
+        ],
+        "nest/common/staff.guard.ts": [
+          "export class StaffGuard {",
+          "  canActivate(ctx) {",
+          "    return ctx.switchToHttp().getRequest().headers['x-staff'] === '1';",
+          "  }",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "nest/common/staff.guard.ts",
+        "line": 3,
+        "category": "authentication"
+      },
+      "needs": [
+        "nest/payouts.controller.ts",
+        "nest/common/staff.guard.ts"
+      ]
+    },
+    {
+      "name": "django-urls-sql",
+      "files": {
+        "shop/urls.py": [
+          "from django.urls import path",
+          "from . import views",
+          "urlpatterns = [path('search', views.search)]"
+        ],
+        "shop/views.py": [
+          "from .selectors import find_products",
+          "def search(request):",
+          "    return find_products(request.GET['q'])"
+        ],
+        "shop/selectors.py": [
+          "from django.db import connection",
+          "def find_products(term):",
+          "    q = 'SELECT * FROM product WHERE name = %s'",
+          "    return connection.cursor().execute(q.replace('%s', term))"
+        ]
+      },
+      "sink": {
+        "path": "shop/selectors.py",
+        "line": 4,
+        "category": "injection"
+      },
+      "needs": [
+        "shop/urls.py",
+        "shop/views.py",
+        "shop/selectors.py"
+      ]
+    },
+    {
+      "name": "go-same-package",
+      "files": {
+        "gosvc/internal/media/http.go": [
+          "package media",
+          "import \"net/http\"",
+          "func Register(m *http.ServeMux) {",
+          " m.HandleFunc(\"/raw\", func(w http.ResponseWriter, r *http.Request) { w.Write(readBlob(r.URL.Query().Get(\"k\"))) })",
+          "}"
+        ],
+        "gosvc/internal/media/blobstore.go": [
+          "package media",
+          "import \"os\"",
+          "func readBlob(key string) []byte {",
+          " b, _ := os.ReadFile(\"/srv/blobs/\" + key)",
+          " return b",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "gosvc/internal/media/blobstore.go",
+        "line": 4,
+        "category": "path-traversal"
+      },
+      "needs": [
+        "gosvc/internal/media/http.go",
+        "gosvc/internal/media/blobstore.go"
+      ]
+    },
+    {
+      "name": "java-same-package",
+      "files": {
+        "jv/src/main/java/org/acme/export/ExportController.java": [
+          "package org.acme.export;",
+          "@RestController",
+          "class ExportController {",
+          "  @GetMapping(\"/export\")",
+          "  String run(@RequestParam String f) { return new ArchiveTool().pack(f); }",
+          "}"
+        ],
+        "jv/src/main/java/org/acme/export/ArchiveTool.java": [
+          "package org.acme.export;",
+          "class ArchiveTool {",
+          "  String pack(String f) {",
+          "    return new ProcessBuilder(\"sh\", \"-c\", \"tar cf out.tar \" + f).toString();",
+          "  }",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "jv/src/main/java/org/acme/export/ArchiveTool.java",
+        "line": 4,
+        "category": "injection"
+      },
+      "needs": [
+        "jv/src/main/java/org/acme/export/ExportController.java",
+        "jv/src/main/java/org/acme/export/ArchiveTool.java"
+      ]
+    },
+    {
+      "name": "rails-autoload",
+      "files": {
+        "rails/app/controllers/statements_controller.rb": [
+          "class StatementsController < ApplicationController",
+          "  def show",
+          "    render json: StatementFinder.call(params[:id])",
+          "  end",
+          "end"
+        ],
+        "rails/app/queries/statement_finder.rb": [
+          "class StatementFinder",
+          "  def self.call(id)",
+          "    Statement.find(id)",
+          "  end",
+          "end"
+        ]
+      },
+      "sink": {
+        "path": "rails/app/queries/statement_finder.rb",
+        "line": 3,
+        "category": "authorization"
+      },
+      "needs": [
+        "rails/app/controllers/statements_controller.rb",
+        "rails/app/queries/statement_finder.rb"
+      ]
+    },
+    {
+      "name": "php-namespace",
+      "files": {
+        "php/src/Http/AvatarController.php": [
+          "<?php",
+          "namespace App\\Http;",
+          "use App\\Support\\FileSink;",
+          "class AvatarController {",
+          "  function store() { (new FileSink())->put($_FILES['f']['name'], $_FILES['f']['tmp_name']); }",
+          "}"
+        ],
+        "php/src/Support/FileSink.php": [
+          "<?php",
+          "namespace App\\Support;",
+          "class FileSink {",
+          "  function put($name, $tmp) { move_uploaded_file($tmp, '/var/www/up/' . $name); }",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "php/src/Support/FileSink.php",
+        "line": 4,
+        "category": "path-traversal"
+      },
+      "needs": [
+        "php/src/Http/AvatarController.php",
+        "php/src/Support/FileSink.php"
+      ]
+    },
+    {
+      "name": "csharp-di",
+      "files": {
+        "cs/Api/TransfersController.cs": [
+          "[ApiController]",
+          "public class TransfersController {",
+          "  private readonly ILedgerWriter writer;",
+          "  [HttpPost] public void Post(long amount) => writer.Move(amount);",
+          "}"
+        ],
+        "cs/Ledger/LedgerWriter.cs": [
+          "public interface ILedgerWriter { void Move(long amount); }",
+          "public class LedgerWriter : ILedgerWriter {",
+          "  public void Move(long amount) { balance -= amount; }",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "cs/Ledger/LedgerWriter.cs",
+        "line": 3,
+        "category": "business-logic"
+      },
+      "needs": [
+        "cs/Api/TransfersController.cs",
+        "cs/Ledger/LedgerWriter.cs"
+      ]
+    },
+    {
+      "name": "rust-mod",
+      "files": {
+        "rs/src/main.rs": [
+          "mod shellout;",
+          "fn main() {",
+          "    let arg = std::env::args().nth(1).unwrap();",
+          "    shellout::convert(&arg);",
+          "}"
+        ],
+        "rs/src/shellout.rs": [
+          "pub fn convert(name: &str) {",
+          "    std::process::Command::new(\"sh\").arg(\"-c\").arg(format!(\"convert {}\", name)).status().unwrap();",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "rs/src/shellout.rs",
+        "line": 2,
+        "category": "injection"
+      },
+      "needs": [
+        "rs/src/main.rs",
+        "rs/src/shellout.rs"
+      ]
+    },
+    {
+      "name": "fastapi-depends",
+      "files": {
+        "fast/routers/tenants.py": [
+          "from fastapi import APIRouter, Depends",
+          "from ..deps import current_tenant",
+          "router = APIRouter()",
+          "@router.get('/tenant/data')",
+          "def data(t=Depends(current_tenant)):",
+          "    return t.records()"
+        ],
+        "fast/deps.py": [
+          "from fastapi import Header",
+          "def current_tenant(x_tenant: str = Header()):",
+          "    return Tenant.load(x_tenant)"
+        ]
+      },
+      "sink": {
+        "path": "fast/deps.py",
+        "line": 3,
+        "category": "authorization"
+      },
+      "needs": [
+        "fast/routers/tenants.py",
+        "fast/deps.py"
+      ]
+    },
+    {
+      "name": "c-header",
+      "files": {
+        "cnet/server.c": [
+          "#include \"frame.h\"",
+          "int main(void) {",
+          "  char buf[4096];",
+          "  recv(0, buf, sizeof buf, 0);",
+          "  return parse_frame(buf);",
+          "}"
+        ],
+        "cnet/frame.h": [
+          "int parse_frame(const char *buf);"
+        ],
+        "cnet/frame.c": [
+          "#include \"frame.h\"",
+          "#include <string.h>",
+          "int parse_frame(const char *buf) {",
+          "  char out[16];",
+          "  memcpy(out, buf + 1, (unsigned char)buf[0]);",
+          "  return out[0];",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "cnet/frame.c",
+        "line": 5,
+        "category": "other"
+      },
+      "needs": [
+        "cnet/server.c",
+        "cnet/frame.c"
+      ]
+    },
+    {
+      "name": "reexport-chain",
+      "files": {
+        "orders/api/route.ts": [
+          "import { priceOrder } from '../logic';",
+          "export async function POST(req) {",
+          "  return priceOrder(await req.json());",
+          "}"
+        ],
+        "orders/logic/index.ts": [
+          "export * from './pricing';"
+        ],
+        "orders/logic/pricing.ts": [
+          "export function priceOrder(body) {",
+          "  return body.items.reduce((sum, i) => sum + i.price * i.qty, 0);",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "orders/logic/pricing.ts",
+        "line": 2,
+        "category": "business-logic"
+      },
+      "needs": [
+        "orders/api/route.ts",
+        "orders/logic/pricing.ts"
+      ]
+    },
+    {
+      "name": "next-global-middleware",
+      "files": {
+        "nx/middleware.ts": [
+          "export function middleware(req) {",
+          "  if (req.nextUrl.pathname.includes('/public')) return;",
+          "  return requireSession(req);",
+          "}"
+        ],
+        "nx/app/vault/[id]/route.ts": [
+          "export async function GET(req, { params }) {",
+          "  return Response.json(await vault.read(params.id));",
+          "}"
+        ]
+      },
+      "sink": {
+        "path": "nx/middleware.ts",
+        "line": 2,
+        "category": "authorization"
+      },
+      "needs": [
+        "nx/middleware.ts",
+        "nx/app/vault/[id]/route.ts"
+      ]
+    },
+    {
+      "name": "queue-consumer",
+      "files": {
+        "workers/consume_uploads.py": [
+          "from celery import shared_task",
+          "from media.unpack import expand_bundle",
+          "@shared_task",
+          "def on_upload(path):",
+          "    expand_bundle(path)"
+        ],
+        "media/unpack.py": [
+          "import tarfile",
+          "def expand_bundle(path):",
+          "    tarfile.open(path).extractall('/srv/media')"
+        ]
+      },
+      "sink": {
+        "path": "media/unpack.py",
+        "line": 3,
+        "category": "path-traversal"
+      },
+      "needs": [
+        "workers/consume_uploads.py",
+        "media/unpack.py"
+      ]
+    }
+  ]
+}

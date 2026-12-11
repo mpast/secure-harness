@@ -1,0 +1,20 @@
+{
+  "name": "secure-skills",
+  "description": "Advisory security review of untrusted code, without exposing it to an agent that can act.",
+  "version": "0.3.0",
+  "author": {
+    "name": "@mpast"
+  },
+  "license": "UNLICENSED",
+  "skills": [
+    "./.agents/skills/security-audit",
+    "./.agents/skills/security-config",
+    "./.agents/skills/security-dependencies",
+    "./.agents/skills/security-runtime",
+    "./.agents/skills/security-secrets",
+    "./.agents/skills/security-semgrep",
+    "./.agents/skills/security-socket",
+    "./.agents/skills/security-source",
+    "./.agents/skills/security-verify"
+  ]
+}

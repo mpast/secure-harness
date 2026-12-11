@@ -1,0 +1,11 @@
+.atl/
+.codegraph/
+.security-reports/
+__pycache__/
+.claude/skills
+.codex/skills
+.cursor/skills
+.github/skills
+.junie/skills
+.opencode/skills
+.DS_Store

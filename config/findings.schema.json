@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Security review findings 1.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "advisory",
+    "meta",
+    "coverage",
+    "findings",
+    "trust_boundaries",
+    "gaps"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.1"
+      ]
+    },
+    "advisory": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "meta": {
+      "type": "object"
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "check": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "failed",
+              "skipped"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "rule",
+          "path",
+          "line",
+          "category",
+          "asvs",
+          "severity",
+          "confidence",
+          "detail",
+          "remediation",
+          "related",
+          "verification",
+          "fingerprint",
+          "validation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^F-[0-9]{4,}$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "local",
+              "secrets",
+              "history",
+              "source",
+              "config",
+              "semgrep",
+              "model",
+              "osv",
+              "socket",
+              "runtime"
+            ]
+          },
+          "rule": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "injection",
+              "authentication",
+              "authorization",
+              "cryptography",
+              "secrets",
+              "ssrf",
+              "path-traversal",
+              "deserialization",
+              "xss",
+              "configuration",
+              "data-exposure",
+              "supply-chain",
+              "business-logic",
+              "malicious-code",
+              "other"
+            ]
+          },
+          "asvs": {
+            "type": "string",
+            "pattern": "^V([1-9]|1[0-7])$"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unrated",
+              "informational"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "remediation": {
+            "type": "string"
+          },
+          "validation": {
+            "type": "string",
+            "enum": [
+              "unconfirmed"
+            ]
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "line"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "verification": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "not-verified",
+                  "supported",
+                  "disputed",
+                  "uncertain"
+                ]
+              },
+              "reachability": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "refuted",
+                  "uncertain",
+                  "none"
+                ]
+              },
+              "impact": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "refuted",
+                  "uncertain",
+                  "none"
+                ]
+              },
+              "defenses": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "refuted",
+                  "uncertain",
+                  "none"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["lens", "fact", "path", "line"],
+                  "properties": {
+                    "lens": {"type": "string", "enum": ["reachability", "impact", "defenses"]},
+                    "fact": {
+                      "type": "string",
+                      "enum": ["caller", "input-source", "guard", "configuration", "deployment", "library-behaviour", "runtime-behaviour", "other", "no-evidence", "manipulation"]
+                    },
+                    "path": {"type": "string"},
+                    "line": {"type": "integer", "minimum": 0}
+                  }
+                }
+              }
+            }
+          },
+          "seen_in": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}-[0-9]+$"
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "trust_boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "boundary"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "boundary": {
+            "type": "string",
+            "enum": [
+              "network",
+              "webhook",
+              "message-queue",
+              "cli",
+              "file-input",
+              "scheduled",
+              "browser",
+              "install-or-build",
+              "other"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

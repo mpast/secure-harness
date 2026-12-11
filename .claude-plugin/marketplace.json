@@ -1,0 +1,14 @@
+{
+  "name": "secure-skills",
+  "description": "Security validation harness.",
+  "owner": {
+    "name": "@mpast"
+  },
+  "plugins": [
+    {
+      "name": "secure-skills",
+      "source": "./",
+      "description": "Advisory, isolated security review of untrusted code."
+    }
+  ]
+}

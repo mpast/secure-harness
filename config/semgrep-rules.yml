@@ -1,0 +1,204 @@
+# Reviewed offline rules. Keep IDs in sync with scripts/secure_review/rules.py.
+# First-party rules by @mpast. See semgrep-notices.md for adapted rules.
+rules:
+  - id: dynamic-code
+    languages: [python]
+    severity: ERROR
+    message: Dynamic code execution
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+  - id: dynamic-code-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Dynamic code execution
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(...)
+      - pattern-not: eval("...")
+  - id: shell-python
+    languages: [python]
+    severity: ERROR
+    message: Shell execution
+    patterns:
+      - pattern-either:
+          - pattern: os.system($X)
+          - pattern: os.popen($X, ...)
+          - pattern: subprocess.$F($X, ..., shell=True, ...)
+      - pattern-not: os.system("...")
+      - pattern-not: os.popen("...", ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+  - id: shell-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Shell execution
+    patterns:
+      - pattern-either:
+          - pattern: require('child_process').exec($X, ...)
+          - pattern: require('child_process').execSync($X, ...)
+          - pattern: child_process.exec($X, ...)
+          - pattern: child_process.execSync($X, ...)
+          - pattern: $CP.execSync($X, ...)
+      - pattern-not: $A.$F("...", ...)
+  - id: shell-php
+    languages: [php]
+    severity: ERROR
+    message: Shell execution
+    pattern-either:
+      - pattern: system($X)
+      - pattern: shell_exec($X)
+      - pattern: passthru($X)
+      - pattern: eval($X)
+  - id: shell-ruby
+    languages: [ruby]
+    severity: ERROR
+    message: Shell execution
+    patterns:
+      - pattern-either:
+          - pattern: system($X)
+          - pattern: eval($X)
+      - pattern-not: system("...")
+  - id: shell-go
+    languages: [go]
+    severity: ERROR
+    message: Shell execution
+    pattern-either:
+      - pattern: exec.Command("sh", "-c", ...)
+      - pattern: exec.Command("bash", "-c", ...)
+  - id: shell-java
+    languages: [java]
+    severity: WARNING
+    message: Process execution
+    pattern: Runtime.getRuntime().exec(...)
+  - id: sql-python
+    languages: [python]
+    severity: ERROR
+    message: SQL built from strings
+    patterns:
+      - pattern-either:
+          - pattern: $DB.execute($A + $B, ...)
+          - pattern: $DB.execute(f"...", ...)
+          - pattern: $DB.execute($A % $B, ...)
+      - pattern-not: $DB.execute("..." + "...", ...)
+  - id: sql-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL built from strings
+    pattern-either:
+      - pattern: $DB.query($A + $B, ...)
+      - pattern: $DB.query(`...${$X}...`, ...)
+  - id: unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: Unsafe deserialization
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - pattern: yaml.unsafe_load(...)
+      - pattern: marshal.loads(...)
+  - id: tls-disabled-python
+    languages: [python]
+    severity: WARNING
+    message: TLS verification disabled
+    pattern: "$F(..., verify=False, ...)"
+  - id: tls-disabled-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: TLS verification disabled
+    pattern: "{..., rejectUnauthorized: false, ...}"
+  - id: tls-disabled-go
+    languages: [go]
+    severity: WARNING
+    message: TLS verification disabled
+    pattern: "tls.Config{..., InsecureSkipVerify: true, ...}"
+  - id: raw-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Raw HTML sink
+    patterns:
+      - pattern: $E.innerHTML = $X
+      - pattern-not: $E.innerHTML = "..."
+  - id: shell-js-import
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Shell execution through an imported exec
+    patterns:
+      - pattern-inside: |
+          const {..., exec, ...} = require('child_process');
+          ...
+      - pattern: exec($X, ...)
+      - pattern-not: exec("...", ...)
+  - id: jwt-unverified
+    languages: [python]
+    severity: ERROR
+    message: Token signature is not verified
+    pattern: "$JWT.decode(..., options={..., 'verify_signature': False, ...}, ...)"
+  - id: ssrf-python
+    languages: [python]
+    severity: ERROR
+    message: Request destination comes from input
+    pattern-either:
+      - pattern: requests.$M(request.$A[$K], ...)
+      - pattern: requests.$M(request.$A.get(...), ...)
+  - id: path-from-input-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: File path comes from input
+    pattern-either:
+      - pattern: $RES.sendFile($REQ.query.$X, ...)
+      - pattern: $RES.sendFile($REQ.params.$X, ...)
+  - id: template-injection-python
+    languages: [python]
+    severity: ERROR
+    message: Server-side template built at runtime
+    patterns:
+      - pattern: render_template_string($X, ...)
+      - pattern-not: render_template_string("...", ...)
+
+  # Adapted from dgryski/semgrep-go under MIT.
+  - id: go-hmac-nonconstant-compare
+    languages: [go]
+    severity: WARNING
+    message: Compare HMAC tags with hmac.Equal to avoid timing differences.
+    patterns:
+      - pattern-inside: |
+          $MAC := hmac.New(...)
+          ...
+          $TAG := $MAC.Sum(...)
+          ...
+      - pattern-either:
+          - pattern: bytes.Equal($TAG, ...)
+          - pattern: bytes.Equal(..., $TAG)
+
+  # Adapted from Mirego's MASTG-TEST-0208 under BSD-3-Clause.
+  - id: kotlin-rsa-small-key
+    languages: [kotlin]
+    severity: WARNING
+    message: Use an RSA key of at least 2048 bits.
+    patterns:
+      - pattern-either:
+          - pattern: |
+              val $GENERATOR = KeyPairGenerator.getInstance("RSA", ...)
+              ...
+              $GENERATOR.initialize($BITS, ...)
+          - pattern: |
+              var $GENERATOR = KeyPairGenerator.getInstance("RSA", ...)
+              ...
+              $GENERATOR.initialize($BITS, ...)
+      - metavariable-comparison:
+          metavariable: $BITS
+          comparison: 0 < $BITS and $BITS < 2048
+
+  # Adapted from Mirego's MASTG-TEST-0217 under BSD-3-Clause.
+  - id: kotlin-obsolete-tls
+    languages: [kotlin]
+    severity: WARNING
+    message: Use a current TLS protocol with normal peer verification.
+    pattern-either:
+      - pattern: SSLContext.getInstance("SSLv3", ...)
+      - pattern: SSLContext.getInstance("TLSv1", ...)
+      - pattern: SSLContext.getInstance("TLSv1.1", ...)

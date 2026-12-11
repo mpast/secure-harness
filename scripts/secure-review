@@ -1,0 +1,22 @@
+#!/bin/sh
+# Clean environment and isolated Python: the working directory, PATH, proxies and PYTHON* are ignored.
+set -eu
+PATH=/usr/bin:/bin
+export PATH
+case "$0" in
+  */*) here=${0%/*} ;;
+  *) here=. ;;
+esac
+here=$(CDPATH='' cd -- "$here" && pwd -P)
+started_in=$(pwd -P 2>/dev/null || :)
+agent=
+if [ -n "${CLAUDECODE-}${CODEX_SANDBOX-}${CODEX_THREAD_ID-}${CODEX_CI-}${OPENCODE-}${CURSOR_AGENT-}${COPILOT_CLI-}${COPILOT_AGENT_SESSION_ID-}${JUNIE_SESSION_ID-}" ]; then
+  agent=1
+fi
+for python in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+  [ -x "$python" ] || continue
+  exec /usr/bin/env -i HOME="$HOME" TERM=dumb LANG=en_US.UTF-8 PATH=/usr/bin:/bin \
+    SECURE_REVIEW_AGENT="$agent" SECURE_REVIEW_CWD="$started_in" "$python" -I -S -B "$here/secure_review_main.py" "$@"
+done
+echo 'Refused: Python 3.9+ was not found in a trusted location' >&2
+exit 2
