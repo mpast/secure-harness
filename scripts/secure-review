@@ -10,7 +10,7 @@ esac
 here=$(CDPATH='' cd -- "$here" && pwd -P)
 started_in=$(pwd -P 2>/dev/null || :)
 agent=
-if [ -n "${CLAUDECODE-}${CODEX_SANDBOX-}${CODEX_THREAD_ID-}${CODEX_CI-}${OPENCODE-}${CURSOR_AGENT-}${COPILOT_CLI-}${COPILOT_AGENT_SESSION_ID-}${JUNIE_SESSION_ID-}" ]; then
+if [ -n "${CLAUDECODE-}${CODEX_SANDBOX-}${CODEX_THREAD_ID-}${CODEX_CI-}${OPENCODE-}${CURSOR_AGENT-}${COPILOT_CLI-}${COPILOT_AGENT_SESSION_ID-}${JUNIE_SESSION_ID-}${PI_SESSION_ID-}${OMPCODE-}" ]; then
   agent=1
 fi
 for python in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do

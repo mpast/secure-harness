@@ -48,4 +48,24 @@ if link ''; then fail 'accepted an empty agent'; fi
 if link codex "$test_root/app"; then fail 'accepted an external project'; fi
 [ ! -e "$test_root/app/.codex" ] || fail 'wrote into an application'
 
-echo 'Linker checks passed: six agents, relative links, move, idempotence, collisions, redirects, no external targets.'
+fresh global
+fake="$test_root/fake home"
+mkdir -p "$fake/.claude/skills/security-audit"
+echo keep > "$fake/.claude/skills/security-audit/existing"
+for agent in codex opencode pi omp; do
+  HOME="$fake" link --global "$agent" || fail "global link: $agent"
+  HOME="$fake" link --global "$agent" || fail "global idempotence: $agent"
+done
+for directory in .codex/skills .config/opencode/skills .agents/skills .omp/agent/skills; do
+  [ -f "$fake/$directory/security-audit/SKILL.md" ] || fail "global resolution: $directory"
+  resolved=$(CDPATH='' cd -- "$fake/$directory/security-audit" && pwd -P)
+  [ -f "$resolved/../../../scripts/link-agent.sh" ] || fail "global skill cannot find the harness: $directory"
+done
+if HOME="$fake" link --global claude; then fail 'replaced an existing global skill'; fi
+[ "$(cat "$fake/.claude/skills/security-audit/existing")" = keep ] || fail 'lost a global skill'
+if HOME="$fake" link --global unknown; then fail 'accepted an unknown global agent'; fi
+if HOME="$fake" link --global; then fail 'accepted --global without an agent'; fi
+if HOME="$fake" link --global codex "$test_root/app"; then fail 'accepted an extra global argument'; fi
+if HOME=relative link --global codex; then fail 'accepted a relative HOME'; fi
+
+echo 'Linker checks passed: project links, global links, move, idempotence, collisions, redirects, no external targets.'

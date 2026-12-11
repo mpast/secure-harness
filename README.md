@@ -1,6 +1,6 @@
 # Security validation harness
 
-Review third-party code for secrets, vulnerabilities and malicious behaviour without running it, and without giving it to an agent that can act. Works from Claude Code, Codex, Cursor, GitHub Copilot, OpenCode, and Junie. Results are advisory.
+Review third-party code for secrets, vulnerabilities and malicious behaviour without running it, and without giving it to an agent that can act. Works from Claude Code, Codex, Cursor, GitHub Copilot, OpenCode, Junie, Pi, and oh-my-pi. Results are advisory.
 
 Maintained by [@mpast](https://github.com/mpast).
 
@@ -28,7 +28,25 @@ Prompt injection cannot be prevented by asking a model to ignore it. This harnes
 sh scripts/link-agent.sh all
 ```
 
-Links stay inside this checkout. Open **this directory** in your agent, never the repository you are reviewing: agents load instructions, hooks, and settings from the directory they open.
+Links stay inside this checkout. Pi and oh-my-pi read `.agents/skills/` directly, so they need no link.
+
+To use the skills from other directories, link them into your user folders instead:
+
+```sh
+sh scripts/link-agent.sh --global all    # or: claude, codex, opencode, pi, omp
+```
+
+| Agent | Folder |
+| --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
+| Pi | `~/.agents/skills/` |
+| oh-my-pi | `~/.omp/agent/skills/` |
+
+Each skill is a link back to this checkout, so keep it in place; if you move it, delete the old links and run the command again. Existing skills with the same name are never replaced.
+
+Open **this directory** in your agent, never the repository you are reviewing: agents load instructions, hooks, and settings from the directory they open.
 
 Claude Code can also load the harness as a plugin from any trusted directory:
 
