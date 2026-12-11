@@ -40,6 +40,16 @@ def merge(findings):
     return list(merged.values())
 
 
+def verification(cast, open_facts):
+    """What a finding records about its votes."""
+    result = {"status": reviewer.label(cast)}
+    for lens in protocol.LENSES:
+        result[lens] = cast.get(lens, "none")
+    if open_facts and result["status"] == "uncertain":
+        result["needs"] = open_facts
+    return result
+
+
 class Pipeline:
     def __init__(self, run, gate, provider, model, total, threat=None, since=None):
         self.run, self.gate, self.provider, self.model = run, gate, provider, model
@@ -217,15 +227,19 @@ class Pipeline:
             return self.run.cover("follow-up", "skipped", "the model asked for no other files")
         self.run.cover("follow-up", status, "%d file requests, %d requests sent, %d unmet" % (asked, sent, unmet_total))
 
-    def verify(self):
-        candidates = [f for f in self.run.findings if f["source"] in CODE_SOURCES
-                      and (f["source"] == "model" or f["severity"] in ("critical", "high"))]
+    def candidates(self):
+        """Findings worth verifying, most severe first."""
+        chosen = [f for f in self.run.findings if f["source"] in CODE_SOURCES
+                  and (f["source"] == "model" or f["severity"] in ("critical", "high"))]
         ranking = tuple(taxonomy.SEVERITY)
-        candidates.sort(key=lambda f: ranking.index(f["severity"]))
+        chosen.sort(key=lambda f: ranking.index(f["severity"]))
         # Alternate, starting with the model's, so a flood of rule matches cannot use up the budget.
-        ours = [f for f in candidates if f["source"] != "model"]
-        theirs = [f for f in candidates if f["source"] == "model"]
-        candidates = [f for pair in zip_longest(theirs, ours) for f in pair if f is not None]
+        ours = [f for f in chosen if f["source"] != "model"]
+        theirs = [f for f in chosen if f["source"] == "model"]
+        return [f for pair in zip_longest(theirs, ours) for f in pair if f is not None]
+
+    def verify(self):
+        candidates = self.candidates()
         if not candidates:
             return self.run.cover("verify", "skipped", "no code findings to verify")
         groups = self.left // len(protocol.LENSES)
@@ -242,6 +256,20 @@ class Pipeline:
                             [batch for _, batch in flat], files, note=note)
         if replies is None:
             return
+        votes, needs, good = self.count_votes(flat, replies)
+        for finding in candidates:
+            key = reviewer.claim_key(finding)
+            finding["verification"] = verification(votes.get(key, {}), needs.get(key))
+        tally = Counter(f["verification"]["status"] for f in candidates)
+        status = "failed" if not good else "partial" if left or good < len(flat) else "complete"
+        detail = ", ".join("%s=%d" % pair for pair in sorted(tally.items()))
+        if digest and good:
+            self.run.meta["threat-model-sha256"] = digest
+            detail += "; reachability and impact judged with your threat model"
+        self.run.cover("verify", status, detail)
+
+    def count_votes(self, flat, replies):
+        """Return (votes by finding, missing facts by finding, number of valid replies)."""
         votes, needs, good = {}, {}, 0
         for (lens, batch), (body, error) in zip(flat, replies):
             try:
@@ -256,21 +284,7 @@ class Pipeline:
                 votes.setdefault(key, {})[lens] = verdict
             for key, (fact, path, line) in wanted.items():
                 needs.setdefault(key, []).append({"lens": lens, "fact": fact, "path": path, "line": line})
-        for finding in candidates:
-            cast = votes.get(reviewer.claim_key(finding), {})
-            finding["verification"] = {"status": reviewer.label(cast)}
-            for lens in protocol.LENSES:
-                finding["verification"][lens] = cast.get(lens, "none")
-            open_facts = needs.get(reviewer.claim_key(finding))
-            if open_facts and finding["verification"]["status"] == "uncertain":
-                finding["verification"]["needs"] = open_facts
-        tally = Counter(f["verification"]["status"] for f in candidates)
-        status = "failed" if not good else "partial" if left or good < len(flat) else "complete"
-        detail = ", ".join("%s=%d" % pair for pair in sorted(tally.items()))
-        if digest and good:
-            self.run.meta["threat-model-sha256"] = digest
-            detail += "; reachability and impact judged with your threat model"
-        self.run.cover("verify", status, detail)
+        return votes, needs, good
 
     def execute(self):
         self.map()
