@@ -1,6 +1,6 @@
 # Harness maintenance
 
-Keep reusable instructions in `.agents/skills/`; agent directories contain links only. Use English for artifacts. Never add AI attribution or co-author trailers to commits; use Conventional Commits.
+Keep reusable instructions in `.agents/skills/`; agent directories contain links only. Use English for artifacts. Use Conventional Commits.
 
 Load the relevant skill before changing or executing its workflow:
 
